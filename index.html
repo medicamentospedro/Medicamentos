@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agenda Medicamentos">
+<meta name="theme-color" content="#1d6fc4">
+<title>Agenda de Medicamentos</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #f4f6f9;
+  --card:     #ffffff;
+  --border:   #dde3ed;
+  --green:    #16a34a;
+  --green-bg: rgba(22,163,74,.12);
+  --blue:     #1d6fc4;
+  --blue-bg:  rgba(29,111,196,.1);
+  --yellow:   #b45309;
+  --red:      #dc2626;
+  --text:     #1a2236;
+  --muted:    #64748b;
+  --r:        20px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 40px;
+}
+
+/* ── HEADER ── */
+.hdr {
+  background: linear-gradient(160deg, #1d6fc4 0%, #1a5aa8 100%);
+  padding: 24px 20px 20px;
+  position: sticky; top: 0; z-index: 50;
+  border-bottom: 1px solid #1558a0;
+  box-shadow: 0 2px 12px rgba(29,111,196,.25);
+}
+.hdr-top {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 16px;
+}
+.hdr-title { font-size: 22px; font-weight: 900; letter-spacing: -.5px; color: #fff; }
+.hdr-title span { color: #bfdbfe; }
+.hdr-date-btn {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.3);
+  border-radius: 14px; padding: 10px 14px; cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+}
+.hdr-date-lbl { font-size: 11px; color: rgba(255,255,255,.75); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+.hdr-date-val { font-size: 15px; font-weight: 800; color: #fff; margin-top: 1px; }
+.date-input-hidden {
+  position: absolute; opacity: 0; width: 0; height: 0;
+}
+
+/* ── PROGRESS STRIP ── */
+.prog-strip {
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(255,255,255,.2); border: 1.5px solid rgba(255,255,255,.25);
+  border-radius: 14px; padding: 12px 16px;
+}
+.prog-nums { font-size: 22px; font-weight: 900; white-space: nowrap; color: #fff; }
+.prog-nums small { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.7); }
+.prog-bar-wrap { flex: 1; }
+.prog-bar-lbl { font-size: 11px; color: rgba(255,255,255,.75); font-weight: 600; margin-bottom: 5px; }
+.prog-bar-bg { background: rgba(255,255,255,.25); border-radius: 99px; height: 10px; overflow: hidden; }
+.prog-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4ade80, #86efac);
+  border-radius: 99px;
+  transition: width .7s cubic-bezier(.4,0,.2,1);
+}
+.prog-emoji { font-size: 26px; }
+
+/* ── PAGE ── */
+.page { padding: 20px 16px 0; }
+
+/* ── SECTION HEADER ── */
+.sec-hdr {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px; margin-top: 4px;
+}
+.sec-hdr-line { flex:1; height:1.5px; background:#e2e8f0; border-radius:99px; }
+.sec-hdr-text { font-size: 12px; font-weight: 800; color: #94a3b8; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+
+/* ── MED CARD ── */
+.med-card {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: var(--r);
+  margin-bottom: 12px;
+  overflow: hidden;
+  transition: border-color .3s, transform .15s;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.med-card.done  { border-color: rgba(22,163,74,.45); background: rgba(22,163,74,.05); }
+.med-card.pulse { animation: border-pulse 1.8s ease-in-out infinite; }
+
+@keyframes border-pulse {
+  0%,100% { border-color: rgba(29,111,196,.35); }
+  50%      { border-color: #1d6fc4; box-shadow: 0 0 18px rgba(29,111,196,.18); }
+}
+
+.card-top {
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 16px 16px;
+}
+.card-icon {
+  width: 56px; height: 56px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; flex-shrink: 0;
+}
+.card-info { flex: 1; min-width: 0; }
+.card-name {
+  font-size: 18px; font-weight: 900; line-height: 1.15;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card-dose { font-size: 13px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+.card-time {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 8px;
+  background: var(--blue-bg); border: 1px solid rgba(96,165,250,.25);
+  border-radius: 8px; padding: 4px 10px;
+  font-size: 14px; font-weight: 800; color: var(--blue);
+  cursor: pointer;
+}
+.card-time.taken-time {
+  background: var(--green-bg); border-color: rgba(34,197,94,.3);
+  color: var(--green);
+}
+.card-time .pencil { font-size: 11px; opacity: .7; }
+.time-edit-input {
+  background: #f0f4ff; border: 2px solid var(--blue);
+  border-radius: 8px; padding: 4px 10px;
+  color: var(--text); font-family: 'Nunito', sans-serif;
+  font-size: 14px; font-weight: 800; outline: none;
+  display: none; margin-top: 8px;
+}
+.time-edit-input.show { display: inline-block; }
+
+/* BIG CHECK BUTTON */
+.check-btn {
+  width: 60px; height: 60px; border-radius: 18px; border: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; cursor: pointer; flex-shrink: 0;
+  transition: transform .15s, background .2s;
+  touch-action: manipulation;
+}
+.check-btn.pending {
+  background: #e2e8f0;
+  border: 2.5px solid #cbd5e1;
+  color: #94a3b8;
+  font-size: 26px;
+  box-shadow: none;
+}
+.check-btn.done-state {
+  background: var(--green);
+  border: none;
+  color: #fff;
+  font-size: 28px;
+  box-shadow: 0 4px 16px rgba(22,163,74,.35);
+}
+.check-btn:active { transform: scale(.88); }
+
+/* LATE TAG */
+.late-tag {
+  display: inline-block; margin-left: 6px;
+  font-size: 10px; font-weight: 800;
+  background: rgba(251,191,36,.15); color: var(--yellow);
+  border: 1px solid rgba(251,191,36,.3);
+  border-radius: 6px; padding: 1px 6px;
+  vertical-align: middle;
+}
+
+/* NEXT ACALA ADJUSTMENT */
+.card-next {
+  font-size: 12px; color: var(--blue); font-weight: 700;
+  margin-top: 5px; opacity: .9;
+}
+
+/* ── NEXT DOSE BOX ── */
+.next-box {
+  background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+  border: 2px solid #bfdbfe;
+  border-radius: var(--r); padding: 16px 18px;
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 12px;
+}
+.next-icon { font-size: 32px; }
+.next-info { flex: 1; }
+.next-info .lbl { font-size: 11px; color: var(--blue); font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.next-info .nm  { font-size: 17px; font-weight: 900; margin-top: 2px; color: var(--text); }
+.next-info .tm  { font-size: 13px; color: var(--muted); font-weight: 600; }
+.next-cd {
+  font-size: 26px; font-weight: 900; color: var(--blue);
+  white-space: nowrap; letter-spacing: -1px;
+}
+
+/* ── ALARM EXPORT ── */
+.alarm-box {
+  background: #eff6ff;
+  border: 2px solid #bfdbfe;
+  border-radius: var(--r); padding: 16px 18px;
+  margin-bottom: 12px;
+}
+.alarm-box-title { font-size: 15px; font-weight: 900; margin-bottom: 4px; color: var(--text); }
+.alarm-box-sub   { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 12px; line-height: 1.5; }
+.alarm-btns { display: flex; flex-direction: column; gap: 8px; }
+.alarm-btn {
+  padding: 14px; border-radius: 14px; border: none;
+  font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800;
+  cursor: pointer; transition: transform .15s; touch-action: manipulation;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.alarm-btn:active { transform: scale(.97); }
+.alarm-btn.primary   { background: var(--blue); color: #fff; }
+.alarm-btn.secondary { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+
+/* ── HISTORIAL ── */
+.hist-day {
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: var(--r); overflow: hidden; margin-bottom: 10px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.hist-day-hdr {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  background: #f8fafc;
+}
+.hist-day-hdr .dt { font-size: 14px; font-weight: 800; color: var(--text); }
+.hist-day-hdr .sc { font-size: 14px; font-weight: 800; color: var(--green); }
+.hist-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; font-size: 14px; font-weight: 600;
+  border-bottom: 1px solid #f1f5f9; color: var(--text);
+}
+.hist-item:last-child { border-bottom: none; }
+
+/* ── CONFIG ── */
+.cfg-box { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--r); overflow: hidden; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.cfg-row { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 700; color: var(--text); }
+.cfg-row:last-child { border-bottom: none; }
+.cfg-row.tap { cursor: pointer; }
+.tog { width: 50px; height: 28px; background: #cbd5e1; border-radius: 14px; position: relative; cursor: pointer; transition: background .3s; flex-shrink: 0; }
+.tog.on { background: var(--green); }
+.tog::after { content:''; position: absolute; width: 22px; height: 22px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: left .3s; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+.tog.on::after { left: 25px; }
+
+/* ── MODAL REGISTRO ── */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; display: flex; align-items: flex-end; backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: #fff; border: 1.5px solid var(--border); border-radius: 28px 28px 0 0; padding: 28px 20px 48px; width: 100%; transform: translateY(60px); transition: transform .3s cubic-bezier(.4,0,.2,1); }
+.overlay.open .modal { transform: translateY(0); }
+.modal-title { font-size: 22px; font-weight: 900; margin-bottom: 4px; color: var(--text); }
+.modal-sub   { font-size: 14px; color: var(--muted); font-weight: 600; margin-bottom: 20px; }
+.modal-time  { width: 100%; background: #f8fafc; border: 2px solid var(--border); border-radius: 16px; padding: 16px; color: var(--text); font-family: 'Nunito', sans-serif; font-size: 30px; font-weight: 900; text-align: center; outline: none; margin-bottom: 10px; }
+.modal-note  { font-size: 13px; color: var(--muted); font-weight: 600; text-align: center; margin-bottom: 20px; line-height: 1.5; }
+.modal-btns  { display: flex; gap: 12px; }
+.mbtn { flex: 1; padding: 16px; border-radius: 16px; border: none; font-family: 'Nunito', sans-serif; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform .15s; touch-action: manipulation; }
+.mbtn:active { transform: scale(.97); }
+.mbtn.cancel  { background: #f1f5f9; color: var(--muted); }
+.mbtn.confirm { background: var(--green); color: #fff; }
+
+/* ── TOAST ALARMA ── */
+.toast { position: fixed; top: 0; left: 0; right: 0; z-index: 9999; background: linear-gradient(135deg, #1d4ed8, #1d6fc4); border-bottom: 3px solid #93c5fd; padding: 22px 20px 20px; transform: translateY(-110%); transition: transform .45s cubic-bezier(.4,0,.2,1); box-shadow: 0 8px 40px rgba(0,0,0,.3); }
+.toast.show { transform: translateY(0); }
+.toast-hdr { font-size: 12px; color: #bfdbfe; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 4px; }
+.toast-med { font-size: 20px; font-weight: 900; margin-bottom: 2px; color: #fff; }
+.toast-sub { font-size: 13px; color: rgba(255,255,255,.75); font-weight: 600; margin-bottom: 18px; }
+.toast-btns { display: flex; gap: 10px; }
+.tbtn { flex: 1; padding: 14px; border-radius: 14px; border: none; font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800; cursor: pointer; transition: transform .15s; touch-action: manipulation; }
+.tbtn:active { transform: scale(.95); }
+.tbtn.snooze   { background: rgba(255,255,255,.2); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+.tbtn.take-now { background: #16a34a; color: #fff; }
+
+.empty { text-align: center; color: var(--muted); padding: 28px 0; font-size: 15px; font-weight: 600; }
+.spacer { height: 16px; }
+
+/* ── ACALA WARNINGS ── */
+.acala-warn {
+  font-size: 12px; font-weight: 700; margin-top: 6px;
+  padding: 6px 10px; border-radius: 8px; line-height: 1.4;
+}
+.acala-warn.overdue {
+  background: #fef2f2; color: #dc2626;
+  border: 1px solid #fecaca;
+}
+.acala-warn.countdown {
+  background: #fffbeb; color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+/* Alerta flotante Acala */
+.acala-alert-box {
+  display: none;
+  border-radius: 18px; padding: 18px 18px 16px;
+  margin-bottom: 14px; border: 2px solid;
+}
+.acala-alert-box.suspend {
+  background: #fef2f2; border-color: #fca5a5;
+}
+.acala-alert-box.adjusted {
+  background: #f0fdf4; border-color: #86efac;
+}
+.acala-alert-title {
+  font-size: 16px; font-weight: 900; margin-bottom: 8px;
+}
+.acala-alert-box.suspend .acala-alert-title { color: #dc2626; }
+.acala-alert-box.adjusted .acala-alert-title { color: #16a34a; }
+.acala-alert-msg {
+  font-size: 13px; font-weight: 600; line-height: 1.6; color: var(--text);
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST ALARMA -->
+<div class="toast" id="toast">
+  <div class="toast-hdr">⏰ Hora de tomar</div>
+  <div class="toast-med" id="toastName">Acalabrutinib 100mg</div>
+  <div class="toast-sub" id="toastSub">Dosis de las 10:00 hs</div>
+  <div class="toast-btns">
+    <button class="tbtn snooze"   onclick="snoozeAlarm()">⏱ 15 min más</button>
+    <button class="tbtn take-now" onclick="takeFromAlarm()">✓ Ya tomé</button>
+  </div>
+</div>
+
+<!-- MODAL REGISTRO -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal">
+    <div class="modal-title" id="mTitle">—</div>
+    <div class="modal-sub"   id="mSub">—</div>
+    <input type="time" class="modal-time" id="mTime">
+    <div class="modal-note">
+      ¿Lo tomó más tarde? Cambiá la hora aquí.<br>
+      La próxima dosis se ajusta automáticamente.
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn cancel"  onclick="closeModal()">Cancelar</button>
+      <button class="mbtn confirm" onclick="confirmTake()">✓ Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="hdr-title">💊 <span>Agenda de Medicamentos</span></div>
+    <div class="hdr-date-btn" onclick="document.getElementById('dateHidden').showPicker?.() || document.getElementById('dateHidden').click()">
+      <div>
+        <div class="hdr-date-lbl">📅 Fecha</div>
+        <div class="hdr-date-val" id="dateDisplay">—</div>
+      </div>
+      <input type="date" id="dateHidden" class="date-input-hidden" onchange="onDateChange()">
+    </div>
+  </div>
+  <!-- BARRA DE PROGRESO -->
+  <div class="prog-strip">
+    <div>
+      <div class="prog-nums"><span id="takenN">0</span><small>/<span id="totalN">0</span></small></div>
+    </div>
+    <div class="prog-bar-wrap">
+      <div class="prog-bar-lbl">Pastillas tomadas hoy</div>
+      <div class="prog-bar-bg">
+        <div class="prog-bar-fill" id="progFill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="prog-emoji" id="progEmoji">💤</div>
+  </div>
+</div>
+
+<!-- PÁGINA ÚNICA -->
+<div class="page">
+
+  <!-- MEDICAMENTOS -->
+  <div class="sec-hdr">
+    <div class="sec-hdr-line"></div>
+    <div class="sec-hdr-text">Pastillas de hoy</div>
+    <div class="sec-hdr-line"></div>
+  </div>
+  <!-- Alerta Acalabrutinib -->
+  <div class="acala-alert-box" id="acalaAlertBox">
+    <div class="acala-alert-title" id="acalaAlertTitle"></div>
+    <div class="acala-alert-msg"  id="acalaAlertMsg"></div>
+  </div>
+  <div id="medList"></div>
+
+  <!-- PRÓXIMA DOSIS -->
+  <div class="sec-hdr" style="margin-top:8px">
+    <div class="sec-hdr-line"></div>
+    <div class="sec-hdr-text">Próxima dosis</div>
+    <div class="sec-hdr-line"></div>
+  </div>
+  <div class="next-box">
+    <div class="next-icon">⏰</div>
+    <div class="next-info">
+      <div class="lbl">Siguiente</div>
+      <div class="nm" id="nextName">—</div>
+      <div class="tm" id="nextTime">—</div>
+    </div>
+    <div class="next-cd" id="nextCd">—</div>
+  </div>
+
+  <!-- ALARMAS CALENDARIO -->
+  <div class="sec-hdr" style="margin-top:8px">
+    <div class="sec-hdr-line"></div>
+    <div class="sec-hdr-text">Alarma con sonido</div>
+    <div class="sec-hdr-line"></div>
+  </div>
+  <div class="alarm-box">
+    <div class="alarm-box-title">🔔 Alarma en el calendario del celular</div>
+    <div class="alarm-box-sub">Descargá las alarmas del Acalabrutinib (10 hs y 22 hs) para que el celular suene aunque la app esté cerrada.</div>
+    <div class="alarm-btns">
+      <button class="alarm-btn primary"   onclick="exportICS(30)">📅 Agregar alarmas — 30 días</button>
+      <button class="alarm-btn secondary" onclick="exportICS(90)">📅 Agregar alarmas — 90 días</button>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="sec-hdr" style="margin-top:8px">
+    <div class="sec-hdr-line"></div>
+    <div class="sec-hdr-text">Historial</div>
+    <div class="sec-hdr-line"></div>
+  </div>
+  <div id="histList"></div>
+
+  <!-- CONFIG -->
+  <div class="sec-hdr" style="margin-top:8px">
+    <div class="sec-hdr-line"></div>
+    <div class="sec-hdr-text">Configuración</div>
+    <div class="sec-hdr-line"></div>
+  </div>
+  <div class="cfg-box">
+    <div class="cfg-row">
+      <span>🔔 Alarma in-app</span>
+      <div class="tog on" id="togAlarm" onclick="this.classList.toggle('on');savePrefs()"></div>
+    </div>
+    <div class="cfg-row">
+      <span>📳 Vibración</span>
+      <div class="tog on" id="togVib" onclick="this.classList.toggle('on');savePrefs()"></div>
+    </div>
+    <div class="cfg-row tap" onclick="clearToday()">
+      <span style="color:var(--red)">🗑 Borrar registros de hoy</span>
+    </div>
+    <div class="cfg-row tap" onclick="exportData()">
+      <span>📤 Exportar historial</span>
+    </div>
+  </div>
+  <div style="text-align:center;font-size:12px;color:var(--muted);padding:16px 0 4px;font-weight:600">
+    Agenda de Medicamentos · v4.0
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// MEDICAMENTOS — días corregidos
+// 0=Dom 1=Lun 2=Mar 3=Mié 4=Jue 5=Vie 6=Sáb
+// ══════════════════════════════════════════════════════
+const MEDS = [
+  { id:'acala1', name:'Acalabrutinib',         dose:'100 mg',     icon:'💊', color:'#3b82f6', iconBg:'rgba(59,130,246,.18)', time:'10:00', cat:'Tratamiento principal',      freq:'Cada 12 horas',             alarm:true,  days:[0,1,2,3,4,5,6] },
+  { id:'acala2', name:'Acalabrutinib',         dose:'100 mg',     icon:'💊', color:'#3b82f6', iconBg:'rgba(59,130,246,.18)', time:'22:00', cat:'Tratamiento principal',      freq:'Cada 12 horas',             alarm:true,  days:[0,1,2,3,4,5,6] },
+  { id:'valsar', name:'Valsartán / Amlodipina',dose:'160/5 mg',   icon:'🩺', color:'#22c55e', iconBg:'rgba(34,197,94,.18)',  time:'08:00', cat:'Presión arterial',           freq:'Una vez por día',           alarm:false, days:[0,1,2,3,4,5,6] },
+  { id:'filtem', name:'Carvedilol',            dose:'20 mg',      icon:'❤️', color:'#ef4444', iconBg:'rgba(239,68,68,.18)',  time:'08:00', cat:'Corazón',                    freq:'Una vez por día',           alarm:false, days:[0,1,2,3,4,5,6] },
+  { id:'paf1',   name:'Puff Frevia',            dose:'1 pastilla', icon:'🫁', color:'#6366f1', iconBg:'rgba(99,102,241,.18)', time:'08:00', cat:'Asma',                      freq:'Primera dosis del día',     alarm:false, days:[0,1,2,3,4,5,6] },
+  { id:'bactrim',name:'Bactrim Forte',         dose:'800/160 mg', icon:'🦠', color:'#06b6d4', iconBg:'rgba(6,182,212,.18)',  time:'08:00', cat:'Antibiótico',               freq:'Lun · Mié · Vie',           alarm:false, days:[1,3,5] },
+  { id:'folic',  name:'Ácido Fólico',          dose:'5 mg',       icon:'🩷', color:'#ec4899', iconBg:'rgba(236,72,153,.18)', time:'08:00', cat:'Vitamina',                  freq:'Mar · Jue · Sáb · Dom',     alarm:false, days:[0,2,4,6] },
+  { id:'atorva', name:'Atorvastatina',         dose:'40 mg',      icon:'🫀', color:'#f97316', iconBg:'rgba(249,115,22,.18)', time:'18:00', cat:'Colesterol',                freq:'Una vez por día',           alarm:false, days:[0,1,2,3,4,5,6] },
+  { id:'paf2',   name:'Puff Frevia',            dose:'1 pastilla', icon:'🫁', color:'#6366f1', iconBg:'rgba(99,102,241,.18)', time:'23:00', cat:'Asma',                      freq:'Segunda dosis del día',     alarm:false, days:[0,1,2,3,4,5,6] },
+];
+
+// ══════════════════════════════════════════════════════
+// ESTADO
+// ══════════════════════════════════════════════════════
+let records      = {};
+let alarmEnabled = true;
+let vibEnabled   = true;
+let selectedDate = todayStr();
+let pendingMed   = null;
+let activeAlarm  = null;
+let snoozeTO     = null;
+let lastAlarmFired = {};
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function nowHHMM() { return new Date().toTimeString().slice(0,5); }
+
+function save(){
+  try{ localStorage.setItem('meds_v4', JSON.stringify({records,alarmEnabled,vibEnabled})); }catch(e){}
+}
+function load(){
+  try{
+    const s=localStorage.getItem('meds_v4');
+    if(s){ const d=JSON.parse(s); records=d.records||{}; alarmEnabled=d.alarmEnabled!==false; vibEnabled=d.vibEnabled!==false; }
+  }catch(e){}
+}
+
+function dateObj(str){ const[y,m,d]=str.split('-').map(Number); return new Date(y,m-1,d); }
+function dowOf(str)  { return dateObj(str).getDay(); }
+function medsFor(dateStr){ const dow=dowOf(dateStr); return MEDS.filter(m=>m.days.includes(dow)); }
+function getRec(d,id){ return records[d]?.[id]||null; }
+function setRec(d,id,data){ if(!records[d])records[d]={}; records[d][id]=data; save(); }
+function fmtDate(str){
+  return dateObj(str).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+}
+function fmtDateShort(str){
+  const d=dateObj(str);
+  const dias=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]}`;
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════
+function render(){ updateDateDisplay(); renderMeds(); renderProgress(); renderNext(); renderHistory(); }
+
+function updateDateDisplay(){
+  const d = dateObj(selectedDate);
+  const dias  = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const isToday = selectedDate === todayStr();
+  document.getElementById('dateDisplay').textContent =
+    isToday ? `Hoy, ${d.getDate()} ${meses[d.getMonth()]}` : `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]}`;
+}
+
+// ── TARJETAS ──────────────────────────────────────────
+function renderMeds(){
+  const meds    = medsFor(selectedDate).sort((a,b)=>a.time.localeCompare(b.time));
+  const isToday = selectedDate === todayStr();
+  const el      = document.getElementById('medList');
+  el.innerHTML  = '';
+
+  if(!meds.length){
+    el.innerHTML='<div class="empty">😴 No hay pastillas para este día</div>';
+    return;
+  }
+
+  meds.forEach(med=>{
+    const rec       = getRec(selectedDate, med.id);
+    const status    = rec?.status || 'pending';
+    const takenTime = rec?.time || '';
+    const schedTime = rec?.scheduledTime || med.time;
+    const isDone    = status === 'taken';
+    const isLate    = isDone && takenTime && takenTime !== schedTime;
+
+    // ── ACALABRUTINIB: lógica 12hs + alerta de suspensión ──
+    let nextTxt = '';
+    let acalaWarning = '';
+    if(med.id.startsWith('acala')){
+      if(isDone && takenTime){
+        const[h,m]=takenTime.split(':').map(Number);
+        const nx = new Date(); nx.setHours(h+12, m, 0, 0);
+        nextTxt = `Próxima: ${nx.toTimeString().slice(0,5)} hs`;
+      } else if(!isDone && selectedDate===todayStr()){
+        const now = new Date();
+        const[sh,sm]=med.time.split(':').map(Number);
+        const sched = new Date(); sched.setHours(sh,sm,0,0);
+        const overdue = (now - sched) / 60000;
+        if(overdue > 180){
+          acalaWarning = `<div class="acala-warn overdue">⚠️ Pasaron más de 3 hs — <strong>suspender esta dosis</strong> y esperar la próxima</div>`;
+        } else if(overdue > 0 && overdue <= 180){
+          const left = Math.round(180 - overdue);
+          acalaWarning = `<div class="acala-warn countdown">⏱ Tiempo restante para tomar: ${left} min</div>`;
+        }
+      }
+    }
+
+    const dispTime = takenTime || schedTime;
+
+    const card = document.createElement('div');
+    card.className = 'med-card'
+      + (isDone ? ' done' : '')
+      + (med.alarm && !isDone && isToday ? ' pulse' : '');
+    card.id = 'card-'+med.id;
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-icon" style="background:${med.iconBg}">${med.icon}</div>
+        <div class="card-info">
+          <div class="card-name">${med.name}</div>
+          <div class="card-dose">${med.dose} · <span style="color:var(--muted);font-weight:700">${med.cat}</span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <div class="card-time ${isDone?'taken-time':''}" id="tbadge-${med.id}" onclick="event.stopPropagation();startEditTime('${med.id}')">
+              🕐 ${dispTime} hs <span class="pencil">✏️</span>
+            </div>
+            ${isLate ? `<span class="late-tag">tarde</span>` : ''}
+          </div>
+          <input type="time" class="time-edit-input" id="tinput-${med.id}"
+            value="${dispTime}"
+            onblur="commitTime('${med.id}')"
+            onkeydown="if(event.key==='Enter')commitTime('${med.id}')">
+          ${nextTxt ? `<div class="card-next">🕐 ${nextTxt}</div>` : ''}
+          ${acalaWarning ? `<div class="acala-warn">${acalaWarning}</div>` : ''}
+        </div>
+        <button class="check-btn ${isDone?'done-state':'pending'}"
+          onclick="event.stopPropagation();${isDone ? `undoTake('${med.id}')` : `openModal('${med.id}')`}">
+          ${isDone ? '✓' : '○'}
+        </button>
+      </div>`;
+    el.appendChild(card);
+  });
+}
+
+// ── EDICIÓN DE HORA INLINE ────────────────────────────
+function startEditTime(medId){
+  if(event) event.stopPropagation();
+  document.getElementById('tbadge-'+medId).style.display='none';
+  const input = document.getElementById('tinput-'+medId);
+  input.classList.add('show'); input.focus();
+}
+function commitTime(medId){
+  const input   = document.getElementById('tinput-'+medId);
+  const newTime = input.value;
+  if(!newTime){ input.classList.remove('show'); document.getElementById('tbadge-'+medId).style.display=''; return; }
+  const med = MEDS.find(m=>m.id===medId);
+  const rec = getRec(selectedDate, medId);
+
+  if(med.id.startsWith('acala')){
+    // Abrir modal para que se vea la confirmación con lógica completa
+    pendingMed = medId;
+    document.getElementById('mTitle').textContent = `${med.icon} ${med.name}`;
+    document.getElementById('mSub').textContent   = `${med.dose} · ${med.freq}`;
+    document.getElementById('mTime').value        = newTime;
+    input.classList.remove('show');
+    document.getElementById('tbadge-'+medId).style.display='';
+    document.getElementById('overlay').classList.add('open');
+    return;
+  }
+
+  if(rec){
+    setRec(selectedDate, medId, {...rec, time:newTime, note: newTime!==med.time?`Retraso (prog. ${med.time})`:'A tiempo'});
+  } else {
+    setRec(selectedDate, medId, {status:'taken', time:newTime, scheduledTime:med.time, note: newTime!==med.time?`Retraso (prog. ${med.time})`:'A tiempo'});
+  }
+  render();
+}
+
+// ── PROGRESO ──────────────────────────────────────────
+function renderProgress(){
+  const meds=medsFor(selectedDate);
+  let taken=0;
+  meds.forEach(m=>{ if(getRec(selectedDate,m.id)?.status==='taken') taken++; });
+  const pct = meds.length ? Math.round(taken/meds.length*100) : 0;
+  document.getElementById('takenN').textContent = taken;
+  document.getElementById('totalN').textContent = meds.length;
+  document.getElementById('progFill').style.width = pct+'%';
+  const emoji = pct===100 ? '🎉' : pct>=50 ? '👍' : taken>0 ? '💪' : '💤';
+  document.getElementById('progEmoji').textContent = emoji;
+}
+
+// ── PRÓXIMA DOSIS ──────────────────────────────────────
+function renderNext(){
+  if(selectedDate!==todayStr()){
+    document.getElementById('nextName').textContent='—';
+    document.getElementById('nextTime').textContent='Viendo otro día';
+    document.getElementById('nextCd').textContent='';
+    return;
+  }
+  const now=new Date(), meds=medsFor(selectedDate);
+  let best=null, bestDiff=Infinity;
+  meds.forEach(med=>{
+    const rec=getRec(selectedDate,med.id);
+    if(rec?.status==='taken') return;
+    const t=rec?.scheduledTime||med.time;
+    const[h,m]=t.split(':').map(Number);
+    const tgt=new Date(); tgt.setHours(h,m,0,0);
+    let diff=tgt-now; if(diff<0)diff+=86400000;
+    if(diff<bestDiff){bestDiff=diff;best={med,t};}
+  });
+  if(!best){
+    document.getElementById('nextName').textContent='🎉 ¡Todo tomado!';
+    document.getElementById('nextTime').textContent='Excelente día';
+    document.getElementById('nextCd').textContent='';
+    return;
+  }
+  document.getElementById('nextName').textContent=`${best.med.name} ${best.med.dose}`;
+  document.getElementById('nextTime').textContent=`A las ${best.t} hs`;
+  setCountdown(bestDiff);
+}
+function setCountdown(ms){
+  if(ms<0)ms=0;
+  const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000);
+  document.getElementById('nextCd').textContent=
+    h>0?`${h}h ${String(m).padStart(2,'0')}m`:
+    m>0?`${m}m ${String(s).padStart(2,'0')}s`:`${s}s`;
+}
+
+// ── HISTORIAL ──────────────────────────────────────────
+function renderHistory(){
+  const el=document.getElementById('histList');
+  const dates=Object.keys(records).filter(d=>d!==selectedDate).sort().reverse().slice(0,10);
+  if(!dates.length){el.innerHTML='<div class="empty">El historial aparecerá aquí</div>';return;}
+  el.innerHTML=dates.map(dateStr=>{
+    const recs=records[dateStr]||{}, meds=medsFor(dateStr);
+    const taken=meds.filter(m=>recs[m.id]?.status==='taken').length;
+    const items=meds.map(m=>{
+      const rec=recs[m.id];
+      const icon=rec?.status==='taken'?'✅':'⬜';
+      return `<div class="hist-item">${icon} <span style="flex:1">${m.name}</span> <span style="color:var(--muted);font-size:13px">${rec?.time||'—'}</span></div>`;
+    }).join('');
+    return `<div class="hist-day">
+      <div class="hist-day-hdr"><span class="dt">${fmtDateShort(dateStr)}</span><span class="sc">${taken}/${meds.length} ✓</span></div>
+      ${items}</div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════════════
+function openModal(medId){
+  const med=MEDS.find(m=>m.id===medId);
+  pendingMed=medId;
+  document.getElementById('mTitle').textContent=`${med.icon} ${med.name}`;
+  document.getElementById('mSub').textContent=`${med.dose} · ${med.freq}`;
+  document.getElementById('mTime').value=nowHHMM();
+  document.getElementById('overlay').classList.add('open');
+}
+function overlayClick(e){ if(e.target===document.getElementById('overlay'))closeModal(); }
+function closeModal(){ document.getElementById('overlay').classList.remove('open'); pendingMed=null; }
+function confirmTake(){
+  if(!pendingMed)return;
+  const time = document.getElementById('mTime').value;
+  const med  = MEDS.find(m=>m.id===pendingMed);
+
+  // ── Lógica especial Acalabrutinib ──
+  if(med.id.startsWith('acala')){
+    const[th,tm]=time.split(':').map(Number);
+    const[sh,sm]=med.time.split(':').map(Number);
+    let delaymins = (th*60+tm) - (sh*60+sm);
+    if(delaymins < 0) delaymins += 1440;
+
+    // Más de 3hs de retraso → suspender
+    if(delaymins > 180){
+      closeModal();
+      showAcalaAlert(
+        '⚠️ Dosis suspendida',
+        `El retraso supera las 3 horas (${Math.floor(delaymins/60)}h ${delaymins%60}m).\n\nSegún el prospecto, esta dosis debe SUSPENDERSE.\n\nContinuar con el horario habitual de la próxima dosis.`,
+        'suspend', med
+      );
+      return;
+    }
+
+    // Dentro de las 3hs → registrar y ajustar la otra dosis
+    const nextHour = th + 12 >= 24 ? th + 12 - 24 : th + 12;
+    const nextTime = `${String(nextHour).padStart(2,'0')}:${String(tm).padStart(2,'0')}`;
+
+    // Identificar cuál es la otra dosis
+    const otherId = med.id === 'acala1' ? 'acala2' : 'acala1';
+    const otherMed = MEDS.find(m=>m.id===otherId);
+
+    // Guardar esta toma
+    setRec(selectedDate, pendingMed, {
+      status:'taken', time, scheduledTime:med.time,
+      note: delaymins > 0 ? `Retraso ${Math.floor(delaymins/60)}h ${delaymins%60}m` : 'A tiempo',
+    });
+
+    // Ajustar la otra dosis si aún no fue tomada
+    const otherRec = getRec(selectedDate, otherId);
+    if(!otherRec || otherRec.status !== 'taken'){
+      // Actualizar scheduledTime de la otra dosis
+      if(!records[selectedDate]) records[selectedDate]={};
+      records[selectedDate][otherId] = {
+        ...(otherRec||{}),
+        scheduledTime: nextTime,
+        adjusted: true,
+        adjustedFrom: time,
+      };
+      save();
+      closeModal(); render();
+      if(vibEnabled&&navigator.vibrate)navigator.vibrate([50,30,50]);
+      if(delaymins > 0){
+        showAcalaAlert(
+          '✓ Registrado — Horario ajustado',
+          `Dosis tomada a las ${time} hs (${Math.floor(delaymins/60)}h ${delaymins%60}m de retraso).\n\nLa próxima dosis fue ajustada automáticamente a las ${nextTime} hs para mantener exactamente 12 horas.`,
+          'adjusted', otherMed, nextTime
+        );
+      }
+    } else {
+      closeModal(); render();
+    }
+    return;
+  }
+
+  // ── Resto de medicamentos ──
+  setRec(selectedDate, pendingMed, {
+    status:'taken', time, scheduledTime:med.time,
+    note: time!==med.time ? `Retraso (prog. ${med.time})` : 'A tiempo',
+  });
+  closeModal(); render();
+  if(vibEnabled&&navigator.vibrate)navigator.vibrate([50,30,50]);
+}
+
+// Alerta visual Acalabrutinib
+function showAcalaAlert(title, msg, type, med, newTime){
+  const box = document.getElementById('acalaAlertBox');
+  const ttl = document.getElementById('acalaAlertTitle');
+  const txt = document.getElementById('acalaAlertMsg');
+  ttl.textContent = title;
+  txt.innerHTML   = msg.replace(/\n/g,'<br>');
+  box.className   = 'acala-alert-box ' + (type==='suspend' ? 'suspend' : 'adjusted');
+  box.style.display = 'block';
+  box.scrollIntoView({behavior:'smooth', block:'center'});
+  setTimeout(()=>{ box.style.display='none'; }, 12000);
+}
+function undoTake(medId){
+  if(!confirm('¿Deshacer esta toma?'))return;
+  if(records[selectedDate]){delete records[selectedDate][medId];save();render();}
+}
+
+// ══════════════════════════════════════════════════════
+// ALARMA IN-APP
+// ══════════════════════════════════════════════════════
+function playBeep(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    [[880,0,.15],[1100,.2,.15],[880,.4,.15],[1320,.65,.35]].forEach(([f,t,d])=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.frequency.value=f;o.type='sine';
+      g.gain.setValueAtTime(.4,ctx.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+d);
+      o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+d+.05);
+    });
+  }catch(e){}
+  if(vibEnabled&&navigator.vibrate)navigator.vibrate([300,150,300,150,500]);
+}
+function showToast(med){
+  activeAlarm=med;
+  document.getElementById('toastName').textContent=`${med.icon} ${med.name} ${med.dose}`;
+  document.getElementById('toastSub').textContent=`Dosis de las ${med.time} hs`;
+  document.getElementById('toast').classList.add('show');
+  playBeep();
+}
+function hideToast(){ document.getElementById('toast').classList.remove('show'); }
+function snoozeAlarm(){
+  const med=activeAlarm; hideToast(); clearTimeout(snoozeTO);
+  snoozeTO=setTimeout(()=>{if(med)showToast(med);},15*60*1000);
+}
+function takeFromAlarm(){
+  const med=activeAlarm; activeAlarm=null; hideToast();
+  if(med)openModal(med.id);
+}
+function checkAlarms(){
+  if(!alarmEnabled||selectedDate!==todayStr())return;
+  const now=new Date(),hhmm=now.toTimeString().slice(0,5);
+  MEDS.filter(m=>m.alarm&&m.days.includes(now.getDay())).forEach(med=>{
+    const rec=getRec(todayStr(),med.id);
+    if(rec?.status==='taken')return;
+    const sched=rec?.scheduledTime||med.time;
+    if(sched===hhmm){
+      const key=`${todayStr()}_${med.id}_${hhmm}`;
+      if(!lastAlarmFired[key]){lastAlarmFired[key]=true;showToast(med);}
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORTAR ICS
+// ══════════════════════════════════════════════════════
+function exportICS(days){
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Medicamentos//ES',
+    'CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'X-WR-CALNAME:Acalabrutinib 💊',
+    'X-WR-TIMEZONE:America/Argentina/Buenos_Aires'];
+  const alarmMeds=MEDS.filter(m=>m.alarm);
+  for(let i=0;i<days;i++){
+    const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+i);
+    const dow=d.getDay();
+    alarmMeds.forEach(med=>{
+      if(!med.days.includes(dow))return;
+      const[h,min]=med.time.split(':').map(Number);
+      const Y=d.getFullYear(),M=String(d.getMonth()+1).padStart(2,'0'),D=String(d.getDate()).padStart(2,'0');
+      const hh=String(h).padStart(2,'0'),mm=String(min).padStart(2,'0');
+      const uid=`${med.id}-${Y}${M}${D}-${hh}${mm}@meds`;
+      const dtstart=`${Y}${M}${D}T${hh}${mm}00`;
+      const h2=String(h+(min>=30?1:0)).padStart(2,'0'),m2=String((min+30)%60).padStart(2,'0');
+      const dtend=`${Y}${M}${D}T${h2}${m2}00`;
+      lines.push('BEGIN:VEVENT',`UID:${uid}`,
+        `DTSTART;TZID=America/Argentina/Buenos_Aires:${dtstart}`,
+        `DTEND;TZID=America/Argentina/Buenos_Aires:${dtend}`,
+        `SUMMARY:💊 Acalabrutinib 100mg`,
+        `DESCRIPTION:Tomar Acalabrutinib 100mg — ${med.freq}`,
+        'BEGIN:VALARM','TRIGGER:PT0S','ACTION:AUDIO','DESCRIPTION:Tomar Acalabrutinib','END:VALARM',
+        'BEGIN:VALARM','TRIGGER:-PT5M','ACTION:DISPLAY','DESCRIPTION:En 5 min: Acalabrutinib','END:VALARM',
+        'END:VEVENT');
+    });
+  }
+  lines.push('END:VCALENDAR');
+  const blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`acalabrutinib_${days}dias.ics`; document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>alert('✅ Listo!\n\nAbrí el archivo descargado y el celular va a agregar las alarmas al calendario automáticamente.\n\nVan a sonar con sonido aunque la app esté cerrada. 🔔'),500);
+}
+
+// ══════════════════════════════════════════════════════
+// FECHA / CONFIG
+// ══════════════════════════════════════════════════════
+function onDateChange(){
+  selectedDate=document.getElementById('dateHidden').value;
+  render();
+}
+function savePrefs(){
+  alarmEnabled=document.getElementById('togAlarm').classList.contains('on');
+  vibEnabled=document.getElementById('togVib').classList.contains('on');
+  save();
+}
+function clearToday(){
+  if(!confirm('¿Borrar todos los registros de hoy?'))return;
+  delete records[selectedDate]; save(); render();
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`medicamentos_${todayStr()}.json`; a.click();
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+load();
+document.getElementById('dateHidden').value=selectedDate;
+if(!alarmEnabled) document.getElementById('togAlarm').classList.remove('on');
+if(!vibEnabled)   document.getElementById('togVib').classList.remove('on');
+render();
+
+setInterval(()=>{
+  if(selectedDate===todayStr()){
+    const now=new Date(),meds=medsFor(selectedDate);
+    let best=Infinity;
+    meds.forEach(med=>{
+      const rec=getRec(selectedDate,med.id);
+      if(rec?.status==='taken')return;
+      const t=rec?.scheduledTime||med.time;
+      const[h,m]=t.split(':').map(Number);
+      const tgt=new Date(); tgt.setHours(h,m,0,0);
+      let diff=tgt-now; if(diff<0)diff+=86400000;
+      if(diff<best)best=diff;
+    });
+    if(best<Infinity)setCountdown(best);
+  }
+  checkAlarms();
+},1000);
+</script>
+</body>
+</html>
